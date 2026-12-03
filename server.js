@@ -1,0 +1,149 @@
+require("dotenv").config();
+const express = require("express"), path = require("path");
+const { MongoClient } = require("mongodb");
+const PORT = process.env.PORT || 3000;
+const SENHA = process.env.ADMIN_SENHA || "admin123"; // troque via variável de ambiente
+
+// Edite as perguntas aqui.
+// tipo: "opcao" (escolha única), "multi" (várias escolhas) ou "texto" (resposta livre)
+// dica: aparece para a pessoa depois que ela responde. exclusivo: opção que cancela as outras (multi).
+const PERGUNTAS = [
+  { id: "auto_q1", tipo: "opcao", t: "Como você se considera atualmente?",
+    ops: ["Uma pessoa determinada", "Uma pessoa em desenvolvimento", "Uma pessoa insegura", "Uma pessoa motivada", "Ainda estou me conhecendo"],
+    dica: "O autoconhecimento começa com uma visão sincera de quem você é hoje." },
+  { id: "auto_q2", tipo: "opcao", t: "Qual é sua maior prioridade neste momento?",
+    ops: ["Crescimento profissional", "Desenvolvimento pessoal", "Estabilidade financeira", "Formação acadêmica", "Realização de sonhos pessoais"],
+    dica: "Reconhecer suas prioridades ajuda a direcionar seu tempo e suas escolhas." },
+  { id: "auto_q3", tipo: "opcao", t: "Você acredita que conhece suas principais habilidades?",
+    ops: ["Sim, conheço bem minhas habilidades", "Conheço algumas", "Tenho dúvidas sobre minhas capacidades", "Ainda preciso descobrir minhas habilidades"],
+    dica: "Suas habilidades podem ser desenvolvidas. Identificar seus pontos fortes é um passo importante." },
+  { id: "auto_q4", tipo: "opcao", t: "O que mais motiva você a buscar seus objetivos?",
+    ops: ["Família", "Realização pessoal", "Independência financeira", "Crescimento profissional", "Realização de sonhos"],
+    dica: "Ter clareza sobre suas motivações pode ajudar a manter o foco." },
+  { id: "auto_q5", tipo: "opcao", t: "Como você costuma lidar com os desafios?",
+    ops: ["Enfrento com determinação", "Procuro ajuda quando necessário", "Tento resolver sozinho", "Tenho dificuldade para enfrentá-los", "Costumo desistir diante das dificuldades"],
+    dica: "Enfrentar desafios também envolve reconhecer quando pedir ajuda." },
+  { id: "auto_q6", tipo: "opcao", t: "Você costuma planejar seu futuro?",
+    ops: ["Sim, tenho objetivos definidos", "Tenho alguns planos", "Penso no futuro, mas não me planejo", "Ainda não tenho objetivos definidos"],
+    dica: "Transformar sonhos em metas e etapas pode tornar o futuro mais alcançável." },
+  { id: "auto_q7", tipo: "opcao", t: "Você acredita que está no caminho certo para alcançar seus objetivos?",
+    ops: ["Sim", "Parcialmente", "Não", "Ainda não sei"],
+    dica: "Reavaliar o caminho faz parte do processo de crescimento." },
+  { id: "auto_q8", tipo: "opcao", t: "Como você se imagina daqui a cinco anos?",
+    ops: ["Com estabilidade profissional", "Realizado financeiramente", "Com formação acadêmica concluída", "Empreendendo ou tendo meu próprio negócio", "Ainda estou definindo meu futuro"],
+    dica: "Visualizar onde deseja chegar ajuda a pensar nos passos que pode começar a dar hoje." },
+  { id: "auto_q9", tipo: "texto", t: "Quais são os principais objetivos que você deseja alcançar nos próximos anos?",
+    dica: "Pense em objetivos pessoais, profissionais, acadêmicos ou financeiros. Escreva com suas próprias palavras." },
+  { id: "auto_q10", tipo: "texto", t: "Se você pudesse mudar algo na sua vida hoje para se aproximar do futuro que deseja, o que mudaria e por quê?",
+    dica: "Reflita sobre uma atitude, hábito ou decisão que poderia aproximar você dos seus objetivos." }
+];
+
+// Persistência obrigatória no MongoDB (local ou MongoDB Atlas).
+let col = null;
+let mongoClient = null;
+
+async function iniciar() {
+  const uri = process.env.MONGODB_URI;
+  if (!uri) {
+    throw new Error("MONGODB_URI não configurada. Crie o arquivo .env ou configure a variável no Render.");
+  }
+  mongoClient = new MongoClient(uri, { serverSelectionTimeoutMS: 10000 });
+  await mongoClient.connect();
+  const db = mongoClient.db(process.env.MONGODB_DB || "questionario_autoconhecimento");
+  col = db.collection("respostas");
+  await col.createIndex({ ts: -1 });
+  console.log("MongoDB conectado. Banco: " + db.databaseName + " | Coleção: respostas");
+}
+
+const todas = async () =>
+  col.find({}, { projection: { _id: 0 } }).sort({ ts: 1 }).toArray();
+
+async function salvar(r) {
+  await col.insertOne(r);
+}
+
+function resumo(rs) {
+  const atuais = rs.filter(r => r.a && Object.prototype.hasOwnProperty.call(r.a, "auto_q1"));
+  return {
+    total: atuais.length,
+    perguntas: PERGUNTAS.map(q => {
+      const base = { id: q.id, t: q.t, tipo: q.tipo };
+      if (q.tipo === "texto")
+        return { ...base, textos: atuais.filter(r => r.a[q.id]).slice(-30).reverse().map(r => r.a[q.id]) };
+      const c = Object.create(null); q.ops.forEach(o => c[o] = 0);
+      atuais.forEach(r => { const x = r.a[q.id]; (Array.isArray(x) ? x : [x]).forEach(v => { if (v in c) c[v]++; }); });
+      return { ...base, contagem: c, respondentes: atuais.filter(r => r.a[q.id] != null).length };
+    }),
+    recentes: atuais.slice(-5).reverse().map(r => ({ ts: r.ts, v: r.a[PERGUNTAS[0].id] }))
+  };
+}
+
+const app = express();
+app.set("trust proxy", 1);
+app.use(express.json({ limit: "20kb" }));
+
+function auth(req, res, next) {
+  const d = Buffer.from((req.headers.authorization || "").split(" ")[1] || "", "base64").toString();
+  if (d.slice(d.indexOf(":") + 1) === SENHA) return next();
+  res.set("WWW-Authenticate", 'Basic realm="Painel"').status(401).send("Acesso restrito");
+}
+
+// Limite simples por IP: 20 envios por hora
+const envios = new Map();
+function limite(req, res, next) {
+  const agora = Date.now(), l = (envios.get(req.ip) || []).filter(t => agora - t < 3600000);
+  if (l.length >= 20) return res.status(429).json({ erro: "Muitas tentativas. Tente mais tarde." });
+  l.push(agora); envios.set(req.ip, l); next();
+}
+
+const clientes = [];
+async function transmitir() {
+  const msg = `data: ${JSON.stringify(resumo(await todas()))}\n\n`;
+  clientes.forEach(c => c.write(msg));
+}
+
+app.get("/api/perguntas", (req, res) => res.json(PERGUNTAS));
+
+app.post("/api/responder", limite, async (req, res) => {
+  const a = {}, b = (req.body && req.body.a) || {}, erro = () => res.status(400).json({ erro: "Responda todas as perguntas obrigatórias." });
+  for (const q of PERGUNTAS) {
+    const v = b[q.id];
+    if (q.tipo === "opcao") { if (!q.ops.includes(v)) return erro(); a[q.id] = v; }
+    else if (q.tipo === "multi") {
+      if (!Array.isArray(v) || !v.length || !v.every(x => q.ops.includes(x))) return erro();
+      a[q.id] = [...new Set(v)];
+    } else if (q.tipo === "texto") {
+      if (typeof v !== "string" || !v.trim()) return erro();
+      a[q.id] = v.trim().slice(0, 500);
+    }
+  }
+  await salvar({ a, ts: Date.now() });
+  transmitir();
+  res.json({ ok: true });
+});
+
+app.get("/api/resultados", auth, async (req, res) => res.json(resumo(await todas())));
+
+app.get("/api/stream", auth, async (req, res) => {
+  res.set({ "Content-Type": "text/event-stream", "Cache-Control": "no-cache", Connection: "keep-alive" });
+  res.flushHeaders();
+  clientes.push(res);
+  res.write(`data: ${JSON.stringify(resumo(await todas()))}\n\n`);
+  const hb = setInterval(() => res.write(": ping\n\n"), 25000);
+  req.on("close", () => { clearInterval(hb); clientes.splice(clientes.indexOf(res), 1); });
+});
+
+app.get("/admin", auth, (req, res) => res.sendFile(path.join(__dirname, "private", "admin.html")));
+app.use(express.static(path.join(__dirname, "public")));
+
+iniciar()
+  .then(() => app.listen(PORT, () => console.log("Servidor rodando na porta " + PORT)))
+  .catch(e => {
+    console.error("Falha ao iniciar:", e.message);
+    process.exit(1);
+  });
+
+process.on("SIGTERM", async () => {
+  if (mongoClient) await mongoClient.close();
+  process.exit(0);
+});

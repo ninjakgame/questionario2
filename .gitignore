@@ -1,0 +1,4 @@
+node_modules/
+.env
+respostas.json
+.DS_Store

@@ -1,0 +1,49 @@
+QUESTIONÁRIO – QUEM SOU EU E ONDE QUERO CHEGAR?
+Sistema com banner responsivo, 10 perguntas e painel administrativo ao vivo.
+As respostas são gravadas no MongoDB.
+
+ARQUIVOS
+- server.js: servidor, validação e perguntas
+- public/index.html: questionário responsivo
+- public/banner.webp: imagem do banner
+- private/admin.html: painel administrativo protegido
+- .env.example: modelo de configuração do MongoDB
+
+CONFIGURAR MONGODB ATLAS
+1. Crie um cluster gratuito no MongoDB Atlas: https://www.mongodb.com/atlas
+2. Em Database Access, crie um usuário de banco de dados e uma senha.
+3. Em Network Access, autorize o IP do ambiente onde o sistema será executado.
+   Para Render, pode ser necessário permitir 0.0.0.0/0 (acesso de qualquer IP);
+   use uma senha forte e mantenha as credenciais privadas.
+4. Clique em Connect > Drivers e copie a connection string.
+5. Faça uma cópia de .env.example com o nome .env.
+6. Preencha MONGODB_URI com a URI real, substituindo usuário, senha e cluster.
+7. Opcionalmente altere MONGODB_DB e ADMIN_SENHA.
+8. Nunca publique o arquivo .env nem compartilhe a URI.
+
+RODAR LOCALMENTE
+1. Instale Node.js.
+2. No terminal, dentro desta pasta, execute:
+   npm install
+   npm start
+3. Abra http://localhost:3000
+4. Painel: http://localhost:3000/admin
+   O painel solicitará usuário e senha. Usuário padrão: admin.
+   A senha é a definida em ADMIN_SENHA no .env.
+
+PUBLICAR NO RENDER
+- Crie um Web Service ligado ao repositório.
+- Root Directory: pasta do projeto (ou deixe em branco se package.json estiver na raiz do repositório).
+- Build Command: npm install
+- Start Command: npm start
+- Em Environment, adicione:
+  MONGODB_URI = sua URI completa do MongoDB Atlas
+  MONGODB_DB = questionario_autoconhecimento
+  ADMIN_SENHA = uma senha forte
+- Faça o deploy. Não coloque a URI diretamente no código-fonte.
+
+IMPORTANTE
+- O backend agora exige MONGODB_URI. Sem essa variável, ele não inicia, para evitar
+  salvar respostas somente em memória ou em arquivo local.
+- O banco questionario_autoconhecimento e a coleção respostas são usados pelo sistema.
+- As respostas antigas que estavam em respostas.json não são migradas automaticamente.

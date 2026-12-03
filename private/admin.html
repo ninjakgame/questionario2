@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Painel – Quem sou eu e onde quero chegar?</title>
+<style>
+:root{--bg:#f4f6fb;--card:#fff;--tx:#14182a;--mut:#667085;--bd:#e3e6ee;--track:#eceefb}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1220;--card:#181c2f;--tx:#eef0fa;--mut:#9aa1c0;--bd:#2a2f4a;--track:#262b47}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+main{max-width:900px;margin:0 auto;padding:16px}
+h1{font-size:1.5rem;margin:8px 0}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.live{display:flex;align-items:center;gap:8px;font-weight:600}
+.dot{width:10px;height:10px;border-radius:50%;background:#16a34a;animation:pl 1.2s infinite}.off{background:#dc2626;animation:none}
+@keyframes pl{50%{opacity:.25}}
+.tg{padding:8px 14px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font:inherit;cursor:pointer}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:14px}
+.kpi{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px}
+.kpi b{display:block;font-size:2rem;line-height:1.1}.kpi span{color:var(--mut);font-size:.85rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:16px}
+.card h2{font-size:1rem;margin:0 0 12px}
+.msg{padding:10px 12px;border-radius:10px;background:#dcfce7;color:#14532d;margin-bottom:12px;animation:in .3s}
+@keyframes in{from{opacity:0;transform:translateY(-6px)}}
+.donut{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.donut svg{width:150px;height:150px;flex:none}
+.seg{animation:seg .9s ease}@keyframes seg{from{stroke-dasharray:0 251.33}}
+.lg{flex:1;min-width:140px;font-size:.88rem}
+.lg div{display:flex;align-items:center;gap:8px;margin:4px 0}
+.lg i{width:12px;height:12px;border-radius:4px;flex:none}.lg em{margin-left:auto;font-style:normal;color:var(--mut);white-space:nowrap}
+.row{display:grid;grid-template-columns:minmax(90px,38%) 1fr auto;gap:8px;align-items:center;margin:7px 0;font-size:.88rem}
+.bar{height:18px;background:var(--track);border-radius:6px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:6px;animation:gr .8s ease}@keyframes gr{from{width:0!important}}
+.n{color:var(--mut);white-space:nowrap}
+.txt{border-top:1px solid var(--bd);padding:8px 0;font-size:.9rem}
+</style></head><body><main>
+<div class="top"><h1>Questionário: Quem sou eu e onde quero chegar?</h1>
+ <div class="live"><b id="d" class="dot off"></b><span id="t">Conectando...</span></div>
+ <button class="tg" id="tg">📊 Ver em barras</button></div>
+<div id="flash"></div><div class="kpis" id="k"></div><div class="grid" id="g"></div>
+<script>
+var COR=["#6d5efc","#22d3ee","#f59e0b","#ef4444","#22c55e","#ec4899","#8b5cf6"];
+var modo="rosca",S=null,ant=null,NS="http://www.w3.org/2000/svg";
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+function sv(t,a){var e=document.createElementNS(NS,t);for(var k in a)e.setAttribute(k,a[k]);return e}
+function soma(c){var s=0;for(var k in c)s+=c[k];return s}
+
+function rosca(q){
+ var tot=soma(q.contagem),ks=Object.keys(q.contagem),w=el("div","donut");
+ var s=sv("svg",{viewBox:"0 0 100 100"}),C=2*Math.PI*40,off=0;
+ s.appendChild(sv("circle",{cx:50,cy:50,r:40,fill:"none",stroke:"var(--track)","stroke-width":16}));
+ ks.forEach(function(k,j){var n=q.contagem[k];if(!n)return;var len=C*n/tot;
+  s.appendChild(sv("circle",{"class":"seg",cx:50,cy:50,r:40,fill:"none",stroke:COR[j%COR.length],"stroke-width":16,"stroke-dasharray":len+" "+(C-len),"stroke-dashoffset":-off,transform:"rotate(-90 50 50)"}));off+=len});
+ var tx=sv("text",{x:50,y:55,"text-anchor":"middle","font-size":18,"font-weight":700,fill:"var(--tx)"});tx.textContent=tot;s.appendChild(tx);
+ w.appendChild(s);var lg=el("div","lg");
+ ks.forEach(function(k,j){var n=q.contagem[k],d=el("div"),i=el("i");i.style.background=COR[j%COR.length];d.appendChild(i);d.appendChild(el("span",null,k));
+  d.appendChild(el("em",null,n+" ("+(tot?Math.round(n*100/tot):0)+"%)"));lg.appendChild(d)});
+ w.appendChild(lg);return w}
+
+function barras(q){
+ var w=el("div"),base=q.tipo==="multi"?q.respondentes:soma(q.contagem);
+ Object.keys(q.contagem).forEach(function(k,j){var n=q.contagem[k],p=base?Math.round(n*100/base):0;
+  var r=el("div","row");r.appendChild(el("span",null,k));
+  var b=el("div","bar"),i=el("i");i.style.width=p+"%";i.style.background=COR[j%COR.length];b.appendChild(i);r.appendChild(b);
+  r.appendChild(el("span","n",n+" ("+p+"%)"));w.appendChild(r)});
+ return w}
+
+function pc(id,idx){
+ var q=S.perguntas.filter(function(x){return x.id===id})[0];if(!q)return 0;
+ var ks=Object.keys(q.contagem),t=soma(q.contagem);if(!t)return 0;
+ var n=0;idx.forEach(function(j){n+=q.contagem[ks[j]]||0});return Math.round(n*100/t)}
+
+function pintar(){
+ if(!S)return;
+ var k=document.getElementById("k");k.textContent="";
+ [[S.total,"respondentes"],[pc("auto_q1",[0,1])+"%","se consideram determinados ou em desenvolvimento"],[pc("auto_q3",[0,1])+"%","conhecem bem ou parcialmente suas habilidades"],[pc("auto_q6",[0,1])+"%","já têm planos ou objetivos definidos"]].forEach(function(x){
+  var d=el("div","kpi"),b=el("b",null,x[0]);d.appendChild(b);d.appendChild(el("span",null,x[1]));k.appendChild(d)});
+ var g=document.getElementById("g");g.textContent="";
+ S.perguntas.forEach(function(q){
+  var c=el("div","card");c.appendChild(el("h2",null,q.t));
+  if(q.tipo==="texto"){
+   if(!q.textos.length)c.appendChild(el("div","n","Nenhum relato ainda."));
+   q.textos.forEach(function(x){c.appendChild(el("div","txt",x))})
+  }else c.appendChild(modo==="rosca"&&q.tipo==="opcao"?rosca(q):barras(q));
+  g.appendChild(c)});
+ if(S.recentes.length){var c=el("div","card");c.appendChild(el("h2",null,"Últimas respostas"));
+  S.recentes.forEach(function(x){c.appendChild(el("div","txt",new Date(x.ts).toLocaleTimeString("pt-BR")+" · "+(x.v||"–")))});g.appendChild(c)}}
+
+document.getElementById("tg").onclick=function(){modo=modo==="rosca"?"barras":"rosca";this.textContent=modo==="rosca"?"📊 Ver em barras":"🍩 Ver em rosca";pintar()};
+var es=new EventSource("/api/stream");
+es.onmessage=function(e){
+ S=JSON.parse(e.data);
+ document.getElementById("d").className="dot";
+ document.getElementById("t").textContent="Ao vivo · "+S.total+" respondentes";
+ if(ant!==null&&S.total>ant){var f=document.getElementById("flash");f.textContent="";f.appendChild(el("div","msg","Nova resposta recebida!"));setTimeout(function(){f.textContent=""},4000)}
+ ant=S.total;pintar()};
+es.onerror=function(){document.getElementById("d").className="dot off";document.getElementById("t").textContent="Reconectando..."};
+</script></main></body></html>
