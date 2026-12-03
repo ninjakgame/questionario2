@@ -36,6 +36,7 @@ p{color:#d9e4ef;margin:0 0 16px}
 .btn:hover{transform:translateY(-2px)}.btn:active{transform:scale(.97)}
 .btn:disabled{opacity:.4;cursor:not-allowed;transform:none;box-shadow:none}
 .btn.ghost{background:rgba(255,255,255,.1);box-shadow:none;flex:0 0 auto;padding:13px 18px}
+.field::placeholder{color:#cbd5e1} .field:focus{outline:2px solid #fbbf24}
 textarea{width:100%;min-height:110px;padding:12px;border-radius:12px;border:1.5px solid rgba(255,255,255,.2);background:rgba(0,0,0,.25);color:var(--tx);font:inherit;resize:vertical}
 .cnt{text-align:right;font-size:.8rem;color:var(--mut);margin-bottom:8px}
 .check{width:84px;height:84px;display:block;margin:0 auto 10px}
@@ -56,8 +57,13 @@ function intro(){
  i=-1;prog();var s=slide();
  s.appendChild(el("div","hero","🧭"));
  s.appendChild(el("h1",null,"Quem sou eu e onde quero chegar?"));
- s.appendChild(el("p",null,"Conheça-se. Reflita. Planeje. Conquiste! Responda às perguntas e reserve um momento para pensar sobre quem você é hoje e o futuro que deseja construir."));
- var b=el("button","btn","Começar");b.onclick=function(){ir(0)};s.appendChild(b)}
+ s.appendChild(el("p",null,"Conheça-se. Reflita. Planeje. Conquiste! Preencha seus dados e responda a todas as perguntas para registrar sua participação."));
+ var nome=el("input","field");nome.type="text";nome.placeholder="Seu nome completo *";nome.autocomplete="name";nome.required=true;nome.value=R.nome||"";
+ var email=el("input","field");email.type="email";email.placeholder="Seu e-mail *";email.autocomplete="email";email.required=true;email.value=R.email||"";
+ [nome,email].forEach(function(x){x.style.cssText="display:block;width:100%;margin:10px 0;padding:14px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.22);color:#fff;font:inherit";s.appendChild(x)});
+ var b=el("button","btn","Começar");b.disabled=true;
+ function validar(){R.nome=nome.value.trim();R.email=email.value.trim();b.disabled=R.nome.length<2||!email.validity.valid||!email.value.trim()}
+ nome.oninput=validar;email.oninput=validar;b.onclick=function(){validar();if(!b.disabled)ir(0)};s.appendChild(b);validar()}
 
 function ir(n,back){
  i=n;if(n>=P.length)return fim();
@@ -97,9 +103,9 @@ function ir(n,back){
 
 function enviar(btn){
  btn.disabled=true;btn.textContent="Enviando...";
- fetch("/api/responder",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({a:R})})
-  .then(function(r){if(!r.ok)throw 0;try{localStorage.setItem("resp_autoconhecimento_v1","1")}catch(e){}fim()})
-  .catch(function(){btn.disabled=false;btn.textContent="Enviar ✔";alert("Não foi possível enviar. Tente novamente.")})}
+ fetch("/api/responder",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({nome:R.nome,email:R.email,a:R})})
+  .then(function(r){if(!r.ok)return r.json().then(function(d){throw new Error(d.erro||"Verifique os campos obrigatórios.")});try{localStorage.setItem("resp_autoconhecimento_v1","1")}catch(e){}fim()})
+  .catch(function(e){btn.disabled=false;btn.textContent="Enviar ✔";alert(e.message||"Não foi possível enviar. Tente novamente.")})}
 
 function fim(){
  i=P.length;prog();var s=slide();s.className="slide end";

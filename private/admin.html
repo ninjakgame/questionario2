@@ -12,7 +12,7 @@ h1{font-size:1.5rem;margin:8px 0}
 .live{display:flex;align-items:center;gap:8px;font-weight:600}
 .dot{width:10px;height:10px;border-radius:50%;background:#16a34a;animation:pl 1.2s infinite}.off{background:#dc2626;animation:none}
 @keyframes pl{50%{opacity:.25}}
-.tg{padding:8px 14px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font:inherit;cursor:pointer}
+.actions{display:flex;gap:8px;flex-wrap:wrap}.tg{padding:8px 14px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font:inherit;cursor:pointer}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:14px}
 .kpi{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px}
 .kpi b{display:block;font-size:2rem;line-height:1.1}.kpi span{color:var(--mut);font-size:.85rem}
@@ -35,8 +35,10 @@ h1{font-size:1.5rem;margin:8px 0}
 </style></head><body><main>
 <div class="top"><h1>Questionário: Quem sou eu e onde quero chegar?</h1>
  <div class="live"><b id="d" class="dot off"></b><span id="t">Conectando...</span></div>
- <button class="tg" id="tg">📊 Ver em barras</button></div>
-<div id="flash"></div><div class="kpis" id="k"></div><div class="grid" id="g"></div>
+ <div class="actions"><a class="tg" href="/api/exportar/excel">⬇️ Exportar Excel</a><a class="tg" href="/api/exportar/pdf">📄 Exportar PDF</a><button class="tg" id="tg">📊 Ver em barras</button></div></div>
+<div id="flash"></div><div class="kpis" id="k"></div>
+<div class="card" style="margin-bottom:14px"><h2>Participantes</h2><div id="participantes" class="n">Carregando participantes...</div></div>
+<div class="grid" id="g"></div>
 <script>
 var COR=["#6d5efc","#22d3ee","#f59e0b","#ef4444","#22c55e","#ec4899","#8b5cf6"];
 var modo="rosca",S=null,ant=null,NS="http://www.w3.org/2000/svg";
@@ -69,6 +71,18 @@ function pc(id,idx){
  var ks=Object.keys(q.contagem),t=soma(q.contagem);if(!t)return 0;
  var n=0;idx.forEach(function(j){n+=q.contagem[ks[j]]||0});return Math.round(n*100/t)}
 
+function carregarPessoas(){
+ fetch("/api/pessoas").then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(lista){
+  var box=document.getElementById("participantes");box.textContent="";
+  if(!lista.length){box.textContent="Ainda não há participantes.";return}
+  var tabela=el("div");tabela.style.overflowX="auto";
+  var table=el("table");table.style.cssText="width:100%;border-collapse:collapse;min-width:420px";
+  var head=el("tr");["Nome","E-mail","Data"].forEach(function(t){var th=el("th",null,t);th.style.cssText="text-align:left;padding:9px;border-bottom:1px solid var(--bd)";head.appendChild(th)});table.appendChild(head);
+  lista.slice().reverse().forEach(function(p){var tr=el("tr");[p.nome,p.email,p.ts?new Date(p.ts).toLocaleString("pt-BR"):""].forEach(function(v){var td=el("td",null,v);td.style.cssText="padding:9px;border-bottom:1px solid var(--bd);font-size:.9rem";tr.appendChild(td)});table.appendChild(tr)});
+  tabela.appendChild(table);box.appendChild(tabela);
+ }).catch(function(){document.getElementById("participantes").textContent="Não foi possível carregar os participantes."})
+}
+
 function pintar(){
  if(!S)return;
  var k=document.getElementById("k");k.textContent="";
@@ -83,7 +97,7 @@ function pintar(){
   }else c.appendChild(modo==="rosca"&&q.tipo==="opcao"?rosca(q):barras(q));
   g.appendChild(c)});
  if(S.recentes.length){var c=el("div","card");c.appendChild(el("h2",null,"Últimas respostas"));
-  S.recentes.forEach(function(x){c.appendChild(el("div","txt",new Date(x.ts).toLocaleTimeString("pt-BR")+" · "+(x.v||"–")))});g.appendChild(c)}}
+  S.recentes.forEach(function(x){c.appendChild(el("div","txt",(x.nome||"Participante")+" · "+(x.email||"")+" · "+new Date(x.ts).toLocaleTimeString("pt-BR")+" · "+(x.v||"–")))});g.appendChild(c)}}
 
 document.getElementById("tg").onclick=function(){modo=modo==="rosca"?"barras":"rosca";this.textContent=modo==="rosca"?"📊 Ver em barras":"🍩 Ver em rosca";pintar()};
 var es=new EventSource("/api/stream");
@@ -92,6 +106,6 @@ es.onmessage=function(e){
  document.getElementById("d").className="dot";
  document.getElementById("t").textContent="Ao vivo · "+S.total+" respondentes";
  if(ant!==null&&S.total>ant){var f=document.getElementById("flash");f.textContent="";f.appendChild(el("div","msg","Nova resposta recebida!"));setTimeout(function(){f.textContent=""},4000)}
- ant=S.total;pintar()};
+ ant=S.total;pintar();carregarPessoas()};
 es.onerror=function(){document.getElementById("d").className="dot off";document.getElementById("t").textContent="Reconectando..."};
 </script></main></body></html>

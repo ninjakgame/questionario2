@@ -1,6 +1,8 @@
 require("dotenv").config();
 const express = require("express"), path = require("path");
 const { MongoClient } = require("mongodb");
+const ExcelJS = require("exceljs");
+const PDFDocument = require("pdfkit");
 const PORT = process.env.PORT || 3000;
 const SENHA = process.env.ADMIN_SENHA || "admin123"; // troque via variável de ambiente
 
@@ -52,6 +54,7 @@ async function iniciar() {
   const db = mongoClient.db(process.env.MONGODB_DB || "questionario_autoconhecimento");
   col = db.collection("respostas");
   await col.createIndex({ ts: -1 });
+  await col.createIndex({ email: 1 });
   console.log("MongoDB conectado. Banco: " + db.databaseName + " | Coleção: respostas");
 }
 
@@ -74,7 +77,7 @@ function resumo(rs) {
       atuais.forEach(r => { const x = r.a[q.id]; (Array.isArray(x) ? x : [x]).forEach(v => { if (v in c) c[v]++; }); });
       return { ...base, contagem: c, respondentes: atuais.filter(r => r.a[q.id] != null).length };
     }),
-    recentes: atuais.slice(-5).reverse().map(r => ({ ts: r.ts, v: r.a[PERGUNTAS[0].id] }))
+    recentes: atuais.slice(-5).reverse().map(r => ({ ts: r.ts, v: r.a[PERGUNTAS[0].id], nome: r.nome, email: r.email }))
   };
 }
 
@@ -105,6 +108,10 @@ async function transmitir() {
 app.get("/api/perguntas", (req, res) => res.json(PERGUNTAS));
 
 app.post("/api/responder", limite, async (req, res) => {
+  const nome = typeof req.body?.nome === "string" ? req.body.nome.trim().slice(0, 120) : "";
+  const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase().slice(0, 180) : "";
+  if (nome.length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
+    return res.status(400).json({ erro: "Informe seu nome e um e-mail válido." });
   const a = {}, b = (req.body && req.body.a) || {}, erro = () => res.status(400).json({ erro: "Responda todas as perguntas obrigatórias." });
   for (const q of PERGUNTAS) {
     const v = b[q.id];
@@ -117,12 +124,68 @@ app.post("/api/responder", limite, async (req, res) => {
       a[q.id] = v.trim().slice(0, 500);
     }
   }
-  await salvar({ a, ts: Date.now() });
+  await salvar({ nome, email, a, ts: Date.now() });
   transmitir();
   res.json({ ok: true });
 });
 
 app.get("/api/resultados", auth, async (req, res) => res.json(resumo(await todas())));
+
+app.get("/api/pessoas", auth, async (req, res) => {
+  const rs = await todas();
+  res.json(rs.map(r => ({ nome: r.nome || "", email: r.email || "", ts: r.ts })));
+});
+
+app.get("/api/exportar/excel", auth, async (req, res) => {
+  const rs = await todas();
+  const wb = new ExcelJS.Workbook();
+  wb.creator = "Questionário - Quem sou eu e onde quero chegar?";
+  const ws = wb.addWorksheet("Respostas");
+  ws.columns = [
+    { header: "Nome", key: "nome", width: 28 },
+    { header: "E-mail", key: "email", width: 32 },
+    { header: "Data", key: "data", width: 22 },
+    ...PERGUNTAS.map((q, i) => ({ header: `Q${i + 1} - ${q.t}`, key: q.id, width: 42 }))
+  ];
+  ws.getRow(1).font = { bold: true, color: { argb: "FFFFFFFF" } };
+  ws.getRow(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF17324D" } };
+  rs.forEach(r => {
+    const row = { nome: r.nome || "", email: r.email || "", data: r.ts ? new Date(r.ts).toLocaleString("pt-BR") : "" };
+    PERGUNTAS.forEach(q => row[q.id] = Array.isArray(r.a?.[q.id]) ? r.a[q.id].join("; ") : (r.a?.[q.id] || ""));
+    ws.addRow(row);
+  });
+  ws.views = [{ state: "frozen", ySplit: 1 }];
+  ws.autoFilter = { from: "A1", to: ws.getRow(1).lastCell.address };
+  res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+  res.setHeader("Content-Disposition", "attachment; filename=respostas-questionario.xlsx");
+  await wb.xlsx.write(res);
+  res.end();
+});
+
+app.get("/api/exportar/pdf", auth, async (req, res) => {
+  const rs = await todas();
+  res.setHeader("Content-Type", "application/pdf");
+  res.setHeader("Content-Disposition", "attachment; filename=respostas-questionario.pdf");
+  const doc = new PDFDocument({ size: "A4", margin: 45, bufferPages: true });
+  doc.pipe(res);
+  doc.fontSize(18).fillColor("#17324d").text("Respostas do questionário", { align: "center" });
+  doc.moveDown(0.3).fontSize(10).fillColor("#555").text("Quem sou eu e onde quero chegar?", { align: "center" });
+  doc.moveDown();
+  doc.fontSize(10).fillColor("#111").text(`Total de participantes: ${rs.length}`);
+  rs.forEach((r, idx) => {
+    if (doc.y > 700) doc.addPage();
+    doc.moveDown(0.8).fontSize(12).fillColor("#b45309").text(`${idx + 1}. ${r.nome || "Sem nome"}`);
+    doc.fontSize(9).fillColor("#444").text(`E-mail: ${r.email || "Não informado"}`);
+    doc.text(`Data: ${r.ts ? new Date(r.ts).toLocaleString("pt-BR") : ""}`);
+    PERGUNTAS.forEach((q, i) => {
+      const v = r.a?.[q.id];
+      doc.moveDown(0.25).fontSize(9).fillColor("#17324d").text(`${i + 1}. ${q.t}`);
+      doc.fontSize(9).fillColor("#222").text(Array.isArray(v) ? v.join(", ") : (v || "Não respondida"));
+    });
+    doc.moveDown(0.5).strokeColor("#ddd").moveTo(45, doc.y).lineTo(550, doc.y).stroke();
+  });
+  doc.end();
+});
 
 app.get("/api/stream", auth, async (req, res) => {
   res.set({ "Content-Type": "text/event-stream", "Cache-Control": "no-cache", Connection: "keep-alive" });
