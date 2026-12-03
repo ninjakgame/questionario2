@@ -2,21 +2,21 @@
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Painel – Quem sou eu e onde quero chegar?</title>
 <style>
-:root{--bg:#f3f4ff;--card:#fff;--tx:#171638;--mut:#62658a;--bd:#dfe1f5;--track:#e8eaff;--violet:#7c3aed;--indigo:#4f46e5;--blue:#2563eb;--green:#16a34a}
-@media(prefers-color-scheme:dark){:root{--bg:#11112a;--card:#1c1b3b;--tx:#f4f4ff;--mut:#b5b6d5;--bd:#37365f;--track:#302f55}}
+:root{--bg:#f4f6fb;--card:#fff;--tx:#14182a;--mut:#667085;--bd:#e3e6ee;--track:#eceefb}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1220;--card:#181c2f;--tx:#eef0fa;--mut:#9aa1c0;--bd:#2a2f4a;--track:#262b47}}
 *{box-sizing:border-box}
-body{margin:0;background:radial-gradient(ellipse at 8% 0%,rgba(124,58,237,.13),transparent 35%),radial-gradient(ellipse at 95% 10%,rgba(37,99,235,.12),transparent 32%),var(--bg);color:var(--tx);font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
 main{max-width:900px;margin:0 auto;padding:16px}
 h1{font-size:1.5rem;margin:8px 0}
 .top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
 .live{display:flex;align-items:center;gap:8px;font-weight:600}
 .dot{width:10px;height:10px;border-radius:50%;background:#16a34a;animation:pl 1.2s infinite}.off{background:#dc2626;animation:none}
 @keyframes pl{50%{opacity:.25}}
-.actions{display:flex;gap:8px;flex-wrap:wrap}.tg{display:inline-flex;align-items:center;justify-content:center;padding:9px 15px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font:inherit;font-weight:650;text-decoration:none;cursor:pointer;transition:transform .15s,box-shadow .2s}.tg:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(79,70,229,.15)}.tg:first-child{background:linear-gradient(105deg,var(--violet),var(--indigo));border-color:transparent;color:white}.tg:nth-child(2){background:linear-gradient(105deg,var(--blue),var(--green));border-color:transparent;color:white}
+.actions{display:flex;gap:8px;flex-wrap:wrap}.tg{padding:8px 14px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font:inherit;cursor:pointer}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:14px}
 .kpi{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px}
 .kpi b{display:block;font-size:2rem;line-height:1.1}.kpi span{color:var(--mut);font-size:.85rem}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:16px}
 .card h2{font-size:1rem;margin:0 0 12px}
 .msg{padding:10px 12px;border-radius:10px;background:#dcfce7;color:#14532d;margin-bottom:12px;animation:in .3s}
@@ -35,12 +35,12 @@ h1{font-size:1.5rem;margin:8px 0}
 </style></head><body><main>
 <div class="top"><h1>Questionário: Quem sou eu e onde quero chegar?</h1>
  <div class="live"><b id="d" class="dot off"></b><span id="t">Conectando...</span></div>
- <div class="actions"><a class="tg" href="/api/exportar/excel">⬇️ Exportar Excel</a><a class="tg" href="/api/exportar/pdf">📄 Exportar PDF</a><button class="tg" id="tg">📊 Ver em barras</button></div></div>
+ <div class="actions"><button class="tg" type="button" id="baixarExcel">⬇️ Exportar Excel</button><button class="tg" type="button" id="baixarPdf">📄 Exportar PDF</button><button class="tg" id="tg">📊 Ver em barras</button></div></div>
 <div id="flash"></div><div class="kpis" id="k"></div>
 <div class="card" style="margin-bottom:14px"><h2>Participantes</h2><div id="participantes" class="n">Carregando participantes...</div></div>
 <div class="grid" id="g"></div>
 <script>
-var COR=["#7c3aed","#4f46e5","#2563eb","#16a34a","#8b5cf6","#0ea5e9","#22c55e"];
+var COR="#64748b";
 var modo="rosca",S=null,ant=null,NS="http://www.w3.org/2000/svg";
 function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
 function sv(t,a){var e=document.createElementNS(NS,t);for(var k in a)e.setAttribute(k,a[k]);return e}
@@ -51,10 +51,10 @@ function rosca(q){
  var s=sv("svg",{viewBox:"0 0 100 100"}),C=2*Math.PI*40,off=0;
  s.appendChild(sv("circle",{cx:50,cy:50,r:40,fill:"none",stroke:"var(--track)","stroke-width":16}));
  ks.forEach(function(k,j){var n=q.contagem[k];if(!n)return;var len=C*n/tot;
-  s.appendChild(sv("circle",{"class":"seg",cx:50,cy:50,r:40,fill:"none",stroke:COR[j%COR.length],"stroke-width":16,"stroke-dasharray":len+" "+(C-len),"stroke-dashoffset":-off,transform:"rotate(-90 50 50)"}));off+=len});
+  s.appendChild(sv("circle",{"class":"seg",cx:50,cy:50,r:40,fill:"none",stroke:COR,"stroke-width":16,"stroke-dasharray":len+" "+(C-len),"stroke-dashoffset":-off,transform:"rotate(-90 50 50)"}));off+=len});
  var tx=sv("text",{x:50,y:55,"text-anchor":"middle","font-size":18,"font-weight":700,fill:"var(--tx)"});tx.textContent=tot;s.appendChild(tx);
  w.appendChild(s);var lg=el("div","lg");
- ks.forEach(function(k,j){var n=q.contagem[k],d=el("div"),i=el("i");i.style.background=COR[j%COR.length];d.appendChild(i);d.appendChild(el("span",null,k));
+ ks.forEach(function(k,j){var n=q.contagem[k],d=el("div"),i=el("i");i.style.background=COR;d.appendChild(i);d.appendChild(el("span",null,k));
   d.appendChild(el("em",null,n+" ("+(tot?Math.round(n*100/tot):0)+"%)"));lg.appendChild(d)});
  w.appendChild(lg);return w}
 
@@ -62,7 +62,7 @@ function barras(q){
  var w=el("div"),base=q.tipo==="multi"?q.respondentes:soma(q.contagem);
  Object.keys(q.contagem).forEach(function(k,j){var n=q.contagem[k],p=base?Math.round(n*100/base):0;
   var r=el("div","row");r.appendChild(el("span",null,k));
-  var b=el("div","bar"),i=el("i");i.style.width=p+"%";i.style.background=COR[j%COR.length];b.appendChild(i);r.appendChild(b);
+  var b=el("div","bar"),i=el("i");i.style.width=p+"%";i.style.background=COR;b.appendChild(i);r.appendChild(b);
   r.appendChild(el("span","n",n+" ("+p+"%)"));w.appendChild(r)});
  return w}
 
@@ -77,8 +77,8 @@ function carregarPessoas(){
   if(!lista.length){box.textContent="Ainda não há participantes.";return}
   var tabela=el("div");tabela.style.overflowX="auto";
   var table=el("table");table.style.cssText="width:100%;border-collapse:collapse;min-width:420px";
-  var head=el("tr");["Nome","E-mail","Data"].forEach(function(t){var th=el("th",null,t);th.style.cssText="text-align:left;padding:9px;border-bottom:1px solid var(--bd)";head.appendChild(th)});table.appendChild(head);
-  lista.slice().reverse().forEach(function(p){var tr=el("tr");[p.nome,p.email,p.ts?new Date(p.ts).toLocaleString("pt-BR"):""].forEach(function(v){var td=el("td",null,v);td.style.cssText="padding:9px;border-bottom:1px solid var(--bd);font-size:.9rem";tr.appendChild(td)});table.appendChild(tr)});
+  var head=el("tr");["Nome","Data"].forEach(function(t){var th=el("th",null,t);th.style.cssText="text-align:left;padding:9px;border-bottom:1px solid var(--bd)";head.appendChild(th)});table.appendChild(head);
+  lista.slice().reverse().forEach(function(p){var tr=el("tr");[p.nome,p.ts?new Date(p.ts).toLocaleString("pt-BR"):""].forEach(function(v){var td=el("td",null,v);td.style.cssText="padding:9px;border-bottom:1px solid var(--bd);font-size:.9rem";tr.appendChild(td)});table.appendChild(tr)});
   tabela.appendChild(table);box.appendChild(tabela);
  }).catch(function(){document.getElementById("participantes").textContent="Não foi possível carregar os participantes."})
 }
@@ -97,7 +97,21 @@ function pintar(){
   }else c.appendChild(modo==="rosca"&&q.tipo==="opcao"?rosca(q):barras(q));
   g.appendChild(c)});
  if(S.recentes.length){var c=el("div","card");c.appendChild(el("h2",null,"Últimas respostas"));
-  S.recentes.forEach(function(x){c.appendChild(el("div","txt",(x.nome||"Participante")+" · "+(x.email||"")+" · "+new Date(x.ts).toLocaleTimeString("pt-BR")+" · "+(x.v||"–")))});g.appendChild(c)}}
+  S.recentes.forEach(function(x){c.appendChild(el("div","txt",(x.nome||"Participante")+" · "+new Date(x.ts).toLocaleTimeString("pt-BR")+" · "+(x.v||"–")))});g.appendChild(c)}}
+
+function baixarArquivo(url, nome, botao){
+ var textoOriginal=botao.textContent;botao.disabled=true;botao.textContent="Preparando arquivo...";
+ fetch(url,{method:"GET",credentials:"include",cache:"no-store"})
+  .then(function(resp){if(!resp.ok)throw new Error("Falha no download (HTTP "+resp.status+"). Confira seu acesso ao painel e tente novamente.");return resp.blob()})
+  .then(function(blob){if(!blob.size)throw new Error("O arquivo gerado está vazio. Verifique se existem respostas salvas.");
+   var link=document.createElement("a"),obj=URL.createObjectURL(blob);link.href=obj;link.download=nome;document.body.appendChild(link);link.click();link.remove();setTimeout(function(){URL.revokeObjectURL(obj)},1500);
+   var flash=document.getElementById("flash");flash.textContent="";flash.appendChild(el("div","msg","Download iniciado com sucesso."));
+  })
+  .catch(function(err){var flash=document.getElementById("flash");flash.textContent="";var aviso=el("div","msg",err.message||"Não foi possível baixar o arquivo.");aviso.style.background="#fee2e2";aviso.style.color="#991b1b";flash.appendChild(aviso)})
+  .finally(function(){botao.disabled=false;botao.textContent=textoOriginal});
+}
+document.getElementById("baixarExcel").addEventListener("click",function(){baixarArquivo("/api/exportar/excel","respostas-questionario.xlsx",this)});
+document.getElementById("baixarPdf").addEventListener("click",function(){baixarArquivo("/api/exportar/pdf","respostas-questionario.pdf",this)});
 
 document.getElementById("tg").onclick=function(){modo=modo==="rosca"?"barras":"rosca";this.textContent=modo==="rosca"?"📊 Ver em barras":"🍩 Ver em rosca";pintar()};
 var es=new EventSource("/api/stream");

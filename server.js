@@ -3,7 +3,6 @@ const express = require("express"), path = require("path");
 const { MongoClient } = require("mongodb");
 const ExcelJS = require("exceljs");
 const PDFDocument = require("pdfkit");
-const nodemailer = require("nodemailer");
 const PORT = process.env.PORT || 3000;
 const SENHA = process.env.ADMIN_SENHA || "admin123"; // troque via variável de ambiente
 
@@ -55,7 +54,6 @@ async function iniciar() {
   const db = mongoClient.db(process.env.MONGODB_DB || "questionario_autoconhecimento");
   col = db.collection("respostas");
   await col.createIndex({ ts: -1 });
-  await col.createIndex({ email: 1 });
   console.log("MongoDB conectado. Banco: " + db.databaseName + " | Coleção: respostas");
 }
 
@@ -64,49 +62,6 @@ const todas = async () =>
 
 async function salvar(r) {
   await col.insertOne(r);
-}
-
-// Envia ao participante uma cópia das perguntas e das respostas registradas.
-async function enviarResultadoPorEmail(registro) {
-  const { SMTP_HOST, SMTP_PORT, SMTP_SECURE, SMTP_USER, SMTP_PASS, EMAIL_FROM } = process.env;
-  if (!SMTP_HOST || !SMTP_USER || !SMTP_PASS || !EMAIL_FROM) {
-    console.warn("E-mail não enviado: configure SMTP_HOST, SMTP_USER, SMTP_PASS e EMAIL_FROM.");
-    return false;
-  }
-  const transporter = nodemailer.createTransport({
-    host: SMTP_HOST,
-    port: Number(SMTP_PORT || 587),
-    secure: String(SMTP_SECURE || "false").toLowerCase() === "true",
-    auth: { user: SMTP_USER, pass: SMTP_PASS }
-  });
-  const linhas = PERGUNTAS.map((q, i) => {
-    const resposta = registro.a[q.id];
-    const valor = Array.isArray(resposta) ? resposta.join(", ") : resposta;
-    return `${i + 1}. ${q.t}\nResposta: ${valor}`;
-  });
-  const texto = [
-    `Olá, ${registro.nome}!`,
-    "Obrigado por participar do questionário Quem sou eu e onde quero chegar?",
-    "Abaixo está uma cópia das perguntas e das respostas que você enviou:",
-    "",
-    ...linhas,
-    "",
-    "Use suas respostas como ponto de partida para refletir sobre seus objetivos e próximos passos.",
-    "Este e-mail foi enviado automaticamente."
-  ].join("\n\n");
-  const html = `<div style="font-family:Arial,sans-serif;max-width:680px;margin:auto;color:#3730a3"><h2>Questionário concluído!</h2><p>Olá, ${escapeHtml(registro.nome)}. Obrigado por participar de <strong>Quem sou eu e onde quero chegar?</strong></p><p>Aqui está uma cópia das perguntas e respostas registradas:</p>${PERGUNTAS.map((q,i)=>{const v=registro.a[q.id];const a=Array.isArray(v)?v.join(", "):v;return `<section style="padding:12px;margin:12px 0;background:#f3f6fa;border-radius:8px"><strong>${i+1}. ${escapeHtml(q.t)}</strong><p style="white-space:pre-wrap">${escapeHtml(String(a))}</p></section>`}).join("")}<p>Use suas respostas como ponto de partida para refletir sobre seus objetivos e próximos passos.</p><small>Mensagem automática do sistema de questionário.</small></div>`;
-  await transporter.sendMail({
-    from: EMAIL_FROM,
-    to: registro.email,
-    subject: "Suas respostas — Quem sou eu e onde quero chegar?",
-    text: texto,
-    html
-  });
-  return true;
-}
-
-function escapeHtml(value) {
-  return String(value).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
 }
 
 function resumo(rs) {
@@ -121,7 +76,7 @@ function resumo(rs) {
       atuais.forEach(r => { const x = r.a[q.id]; (Array.isArray(x) ? x : [x]).forEach(v => { if (v in c) c[v]++; }); });
       return { ...base, contagem: c, respondentes: atuais.filter(r => r.a[q.id] != null).length };
     }),
-    recentes: atuais.slice(-5).reverse().map(r => ({ ts: r.ts, v: r.a[PERGUNTAS[0].id], nome: r.nome, email: r.email }))
+    recentes: atuais.slice(-5).reverse().map(r => ({ ts: r.ts, v: r.a[PERGUNTAS[0].id], nome: r.nome }))
   };
 }
 
@@ -153,9 +108,8 @@ app.get("/api/perguntas", (req, res) => res.json(PERGUNTAS));
 
 app.post("/api/responder", limite, async (req, res) => {
   const nome = typeof req.body?.nome === "string" ? req.body.nome.trim().slice(0, 120) : "";
-  const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase().slice(0, 180) : "";
-  if (nome.length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
-    return res.status(400).json({ erro: "Informe seu nome e um e-mail válido." });
+  if (nome.length < 2)
+    return res.status(400).json({ erro: "Informe seu nome completo." });
   const a = {}, b = (req.body && req.body.a) || {}, erro = () => res.status(400).json({ erro: "Responda todas as perguntas obrigatórias." });
   for (const q of PERGUNTAS) {
     const v = b[q.id];
@@ -168,49 +122,116 @@ app.post("/api/responder", limite, async (req, res) => {
       a[q.id] = v.trim().slice(0, 500);
     }
   }
-  const registro = { nome, email, a, ts: Date.now() };
+  const registro = { nome, a, ts: Date.now() };
   await salvar(registro);
   transmitir();
-  let emailEnviado = false;
-  try {
-    emailEnviado = await enviarResultadoPorEmail(registro);
-  } catch (e) {
-    console.error("Falha ao enviar resultado por e-mail:", e.message);
-  }
-  res.json({ ok: true, emailEnviado });
+  res.json({ ok: true });
 });
 
 app.get("/api/resultados", auth, async (req, res) => res.json(resumo(await todas())));
 
 app.get("/api/pessoas", auth, async (req, res) => {
   const rs = await todas();
-  res.json(rs.map(r => ({ nome: r.nome || "", email: r.email || "", ts: r.ts })));
+  res.json(rs.map(r => ({ nome: r.nome || "", ts: r.ts })));
 });
 
 app.get("/api/exportar/excel", auth, async (req, res) => {
-  const rs = await todas();
-  const wb = new ExcelJS.Workbook();
-  wb.creator = "Questionário - Quem sou eu e onde quero chegar?";
-  const ws = wb.addWorksheet("Respostas");
-  ws.columns = [
-    { header: "Nome", key: "nome", width: 28 },
-    { header: "E-mail", key: "email", width: 32 },
-    { header: "Data", key: "data", width: 22 },
-    ...PERGUNTAS.map((q, i) => ({ header: `Q${i + 1} - ${q.t}`, key: q.id, width: 42 }))
-  ];
-  ws.getRow(1).font = { bold: true, color: { argb: "FFFFFFFF" } };
-  ws.getRow(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF4F46E5" } };
-  rs.forEach(r => {
-    const row = { nome: r.nome || "", email: r.email || "", data: r.ts ? new Date(r.ts).toLocaleString("pt-BR") : "" };
-    PERGUNTAS.forEach(q => row[q.id] = Array.isArray(r.a?.[q.id]) ? r.a[q.id].join("; ") : (r.a?.[q.id] || ""));
-    ws.addRow(row);
-  });
-  ws.views = [{ state: "frozen", ySplit: 1 }];
-  ws.autoFilter = { from: "A1", to: ws.getRow(1).lastCell.address };
-  res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-  res.setHeader("Content-Disposition", "attachment; filename=respostas-questionario.xlsx");
-  await wb.xlsx.write(res);
-  res.end();
+  try {
+    const rs = await todas();
+    const wb = new ExcelJS.Workbook();
+    wb.creator = "Questionário - Quem sou eu e onde quero chegar?";
+    wb.created = new Date();
+    wb.modified = new Date();
+
+    // Planilha principal: uma linha por participante e uma coluna por pergunta.
+    const ws = wb.addWorksheet("Respostas", {
+      views: [{ state: "frozen", ySplit: 1, xSplit: 2 }],
+      pageSetup: { orientation: "landscape", fitToPage: true, fitToWidth: 1 }
+    });
+    ws.columns = [
+      { header: "Nome do participante", key: "nome", width: 28 },
+      { header: "Data e horário", key: "data", width: 22 },
+      ...PERGUNTAS.map((q, i) => ({ header: `Pergunta ${i + 1}: ${q.t}`, key: q.id, width: 42 }))
+    ];
+    rs.forEach(r => {
+      const row = {
+        nome: r.nome || "",
+        data: r.ts ? new Date(r.ts).toLocaleString("pt-BR", { timeZone: "America/Fortaleza" }) : ""
+      };
+      PERGUNTAS.forEach(q => {
+        const value = r.a?.[q.id];
+        row[q.id] = Array.isArray(value) ? value.join("; ") : (value == null ? "" : String(value));
+      });
+      ws.addRow(row);
+    });
+    const header = ws.getRow(1);
+    header.font = { bold: true, color: { argb: "FFFFFFFF" }, size: 11 };
+    header.alignment = { vertical: "middle", horizontal: "center", wrapText: true };
+    header.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF344054" } };
+    header.height = 42;
+    ws.eachRow((row, rowNumber) => {
+      if (rowNumber > 1) {
+        row.alignment = { vertical: "top", wrapText: true };
+        row.height = 32;
+        if (rowNumber % 2 === 0) {
+          row.eachCell(cell => { cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF2F4F7" } }; });
+        }
+      }
+    });
+    ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: ws.columnCount } };
+
+    // Segunda planilha: visão geral das respostas objetivas.
+    const resumoWs = wb.addWorksheet("Resumo");
+    resumoWs.columns = [
+      { header: "Pergunta", key: "pergunta", width: 62 },
+      { header: "Alternativa", key: "alternativa", width: 58 },
+      { header: "Quantidade", key: "quantidade", width: 16 },
+      { header: "Percentual", key: "percentual", width: 16 }
+    ];
+    resumoWs.addRow({ pergunta: "Total de participantes", alternativa: "", quantidade: rs.length, percentual: "100%" });
+    PERGUNTAS.forEach((q, i) => {
+      if (q.tipo === "texto") return;
+      const contagem = {};
+      q.ops.forEach(op => contagem[op] = 0);
+      rs.forEach(r => {
+        const value = r.a?.[q.id];
+        (Array.isArray(value) ? value : [value]).forEach(op => {
+          if (Object.prototype.hasOwnProperty.call(contagem, op)) contagem[op]++;
+        });
+      });
+      const total = rs.filter(r => r.a?.[q.id] != null).length;
+      Object.entries(contagem).forEach(([alternativa, quantidade], index) => {
+        resumoWs.addRow({
+          pergunta: index === 0 ? `${i + 1}. ${q.t}` : "",
+          alternativa,
+          quantidade,
+          percentual: total ? `${(quantidade / total * 100).toFixed(1).replace(".", ",")}%` : "0%"
+        });
+      });
+    });
+    resumoWs.getRow(1).font = { bold: true, color: { argb: "FFFFFFFF" } };
+    resumoWs.getRow(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF344054" } };
+    resumoWs.getRow(1).alignment = { vertical: "middle", horizontal: "center", wrapText: true };
+    resumoWs.getRow(1).height = 28;
+    resumoWs.views = [{ state: "frozen", ySplit: 1 }];
+    resumoWs.autoFilter = { from: "A1", to: `D${Math.max(1, resumoWs.rowCount)}` };
+    resumoWs.eachRow((row, rowNumber) => {
+      if (rowNumber > 1) row.alignment = { vertical: "top", wrapText: true };
+    });
+
+    const buffer = await wb.xlsx.writeBuffer();
+    const filename = `respostas-questionario-${new Date().toISOString().slice(0, 10)}.xlsx`;
+    res.status(200);
+    res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+    res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
+    res.setHeader("Content-Length", buffer.length);
+    res.setHeader("Cache-Control", "no-store");
+    res.end(Buffer.from(buffer));
+  } catch (error) {
+    console.error("Erro ao exportar Excel:", error);
+    if (!res.headersSent) res.status(500).json({ erro: "Não foi possível gerar o arquivo Excel. Tente novamente." });
+    else res.end();
+  }
 });
 
 app.get("/api/exportar/pdf", auth, async (req, res) => {
@@ -226,7 +247,6 @@ app.get("/api/exportar/pdf", auth, async (req, res) => {
   rs.forEach((r, idx) => {
     if (doc.y > 700) doc.addPage();
     doc.moveDown(0.8).fontSize(12).fillColor("#7c3aed").text(`${idx + 1}. ${r.nome || "Sem nome"}`);
-    doc.fontSize(9).fillColor("#444").text(`E-mail: ${r.email || "Não informado"}`);
     doc.text(`Data: ${r.ts ? new Date(r.ts).toLocaleString("pt-BR") : ""}`);
     PERGUNTAS.forEach((q, i) => {
       const v = r.a?.[q.id];

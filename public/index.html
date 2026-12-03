@@ -2,18 +2,18 @@
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Questionário – Quem sou eu e onde quero chegar?</title>
 <style>
-:root{--ac:#7c3aed;--ac2:#2563eb;--violet:#6d28d9;--indigo:#4f46e5;--blue:#2563eb;--green:#16a34a;--tx:#f8faff;--mut:#c7d2fe}
+:root{--ac:#f59e0b;--ac2:#fbbf24;--tx:#fffdf7;--mut:#fde68a}
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;display:flex;padding:clamp(10px,2.5vw,28px);color:var(--tx);font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:radial-gradient(ellipse at 15% 5%,rgba(124,58,237,.20),transparent 38%),linear-gradient(135deg,#17112f 0%,#24205b 36%,#123b72 70%,#075b49 100%);background-attachment:fixed}
+body{margin:0;min-height:100vh;display:flex;padding:clamp(10px,2.5vw,28px);color:var(--tx);font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:radial-gradient(ellipse at 15% 5%,rgba(245,158,11,.16),transparent 38%),linear-gradient(145deg,#0b1728 0%,#142b43 52%,#26394b 100%);background-attachment:fixed}
 
 #app{width:100%;max-width:1000px;margin:auto}
-.banner{display:block;width:100%;height:auto;max-height:none;object-fit:contain;object-position:center;border-radius:18px;margin:0 0 clamp(12px,2vw,20px);box-shadow:0 14px 38px rgba(0,0,0,.32);background:#24205b}
+.banner{display:block;width:100%;height:auto;max-height:none;object-fit:contain;object-position:center;border-radius:18px;margin:0 0 clamp(12px,2vw,20px);box-shadow:0 14px 38px rgba(0,0,0,.32);background:#142b43}
 @media(max-width:600px){body{padding:10px}.banner{border-radius:12px;margin-bottom:12px}.slide{padding:17px;border-radius:16px}h1{font-size:1.45rem}h2{font-size:1.08rem}.opt{padding:12px;gap:9px}.nav{gap:8px}.btn{padding:12px 10px}}
 @media(min-width:601px) and (max-width:900px){#app{max-width:820px}.banner{border-radius:15px}}
 .prog{height:8px;background:rgba(255,255,255,.12);border-radius:99px;overflow:hidden}
-.prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--violet),var(--indigo),var(--blue),var(--green));border-radius:99px;transition:width .5s cubic-bezier(.4,0,.2,1)}
+.prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--ac),var(--ac2));border-radius:99px;transition:width .5s cubic-bezier(.4,0,.2,1)}
 .pt{font-size:.85rem;color:var(--mut);margin:6px 0 14px;min-height:1.3em}
-.slide{background:linear-gradient(145deg,rgba(24,48,70,.94),rgba(18,35,54,.96));border:1px solid rgba(129,140,248,.28);backdrop-filter:blur(8px);border-radius:20px;padding:22px;animation:inR .45s cubic-bezier(.2,.8,.2,1)}
+.slide{background:linear-gradient(145deg,rgba(24,48,70,.94),rgba(18,35,54,.96));border:1px solid rgba(251,191,36,.20);backdrop-filter:blur(8px);border-radius:20px;padding:22px;animation:inR .45s cubic-bezier(.2,.8,.2,1)}
 .slide.back{animation-name:inL}
 @keyframes inR{from{opacity:0;transform:translateX(40px)}}
 @keyframes inL{from{opacity:0;transform:translateX(-40px)}}
@@ -24,19 +24,19 @@ p{color:#d9e4ef;margin:0 0 16px}
 @keyframes float{50%{transform:translateY(-8px) rotate(-5deg)}}
 .opt{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:13px 14px;margin-bottom:10px;border-radius:14px;border:1.5px solid rgba(255,255,255,.18);background:rgba(255,255,255,.05);color:var(--tx);font:inherit;cursor:pointer;transition:transform .15s,background .2s,border-color .2s;animation:up .4s backwards}
 @keyframes up{from{opacity:0;transform:translateY(12px)}}
-.opt:hover{transform:translateY(-2px);border-color:var(--blue)}
+.opt:hover{transform:translateY(-2px);border-color:var(--ac2)}
 .opt:active{transform:scale(.98)}
 .opt .k{flex:none;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;font-size:.8rem;font-weight:700;background:rgba(255,255,255,.1)}
-.opt.on{background:rgba(99,102,241,.24);border-color:var(--indigo)}
-.opt.on .k{background:var(--indigo);animation:pop .35s}
+.opt.on{background:rgba(245,158,11,.28);border-color:var(--ac)}
+.opt.on .k{background:var(--ac);animation:pop .35s}
 @keyframes pop{50%{transform:scale(1.4)}}
-.tip{margin:6px 0 14px;padding:12px 14px;border-radius:12px;background:rgba(99,102,241,.16);border:1px solid rgba(59,130,246,.32);color:#e0e7ff;font-size:.92rem;animation:up .4s}
+.tip{margin:6px 0 14px;padding:12px 14px;border-radius:12px;background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.32);color:#ffedc2;font-size:.92rem;animation:up .4s}
 .nav{display:flex;gap:10px;margin-top:8px}
-.btn{flex:1;padding:13px;border:0;border-radius:12px;font:inherit;font-weight:700;cursor:pointer;color:#fff;background:linear-gradient(100deg,#6d28d9,#4f46e5 48%,#2563eb 78%,#16a34a);box-shadow:0 6px 18px rgba(79,70,229,.30);transition:transform .15s,opacity .2s}
+.btn{flex:1;padding:13px;border:0;border-radius:12px;font:inherit;font-weight:700;cursor:pointer;color:#fff;background:linear-gradient(100deg,#d97706,#f59e0b);box-shadow:0 6px 18px rgba(217,119,6,.28);transition:transform .15s,opacity .2s}
 .btn:hover{transform:translateY(-2px)}.btn:active{transform:scale(.97)}
 .btn:disabled{opacity:.4;cursor:not-allowed;transform:none;box-shadow:none}
 .btn.ghost{background:rgba(255,255,255,.1);box-shadow:none;flex:0 0 auto;padding:13px 18px}
-.field::placeholder{color:#cbd5e1} .field:focus{outline:2px solid #818cf8}
+.field::placeholder{color:#cbd5e1} .field:focus{outline:2px solid #fbbf24}
 textarea{width:100%;min-height:110px;padding:12px;border-radius:12px;border:1.5px solid rgba(255,255,255,.2);background:rgba(0,0,0,.25);color:var(--tx);font:inherit;resize:vertical}
 .cnt{text-align:right;font-size:.8rem;color:var(--mut);margin-bottom:8px}
 .check{width:84px;height:84px;display:block;margin:0 auto 10px}
@@ -57,13 +57,12 @@ function intro(){
  i=-1;prog();var s=slide();
  s.appendChild(el("div","hero","🧭"));
  s.appendChild(el("h1",null,"Quem sou eu e onde quero chegar?"));
- s.appendChild(el("p",null,"Conheça-se. Reflita. Planeje. Conquiste! Preencha seus dados e responda a todas as perguntas para registrar sua participação."));
+ s.appendChild(el("p",null,"Conheça-se. Reflita. Planeje. Conquiste! Informe seu nome e responda a todas as perguntas para registrar sua participação."));
  var nome=el("input","field");nome.type="text";nome.placeholder="Seu nome completo *";nome.autocomplete="name";nome.required=true;nome.value=R.nome||"";
- var email=el("input","field");email.type="email";email.placeholder="Seu e-mail *";email.autocomplete="email";email.required=true;email.value=R.email||"";
- [nome,email].forEach(function(x){x.style.cssText="display:block;width:100%;margin:10px 0;padding:14px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.22);color:#fff;font:inherit";s.appendChild(x)});
+ nome.style.cssText="display:block;width:100%;margin:10px 0;padding:14px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.22);color:#fff;font:inherit";s.appendChild(nome);
  var b=el("button","btn","Começar");b.disabled=true;
- function validar(){R.nome=nome.value.trim();R.email=email.value.trim();b.disabled=R.nome.length<2||!email.validity.valid||!email.value.trim()}
- nome.oninput=validar;email.oninput=validar;b.onclick=function(){validar();if(!b.disabled)ir(0)};s.appendChild(b);validar()}
+ function validar(){R.nome=nome.value.trim();b.disabled=R.nome.length<2}
+ nome.oninput=validar;b.onclick=function(){validar();if(!b.disabled)ir(0)};s.appendChild(b);validar()}
 
 function ir(n,back){
  i=n;if(n>=P.length)return fim();
@@ -103,17 +102,17 @@ function ir(n,back){
 
 function enviar(btn){
  btn.disabled=true;btn.textContent="Enviando...";
- fetch("/api/responder",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({nome:R.nome,email:R.email,a:R})})
+ fetch("/api/responder",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({nome:R.nome,a:R})})
   .then(function(r){if(!r.ok)return r.json().then(function(d){throw new Error(d.erro||"Verifique os campos obrigatórios.")});return r.json()})
-  .then(function(d){try{localStorage.setItem("resp_autoconhecimento_v1","1")}catch(e){}fim(!!d.emailEnviado)})
+  .then(function(){try{localStorage.setItem("resp_autoconhecimento_v1","1")}catch(e){}fim()})
   .catch(function(e){btn.disabled=false;btn.textContent="Enviar ✔";alert(e.message||"Não foi possível enviar. Tente novamente.")})}
 
-function fim(emailEnviado){
+function fim(){
  i=P.length;prog();var s=slide();s.className="slide end";
  s.innerHTML='<svg class="check" viewBox="0 0 100 100"><circle cx="50" cy="50" r="40"/><path d="M30 52 L45 66 L72 36"/></svg>';
  s.appendChild(el("h1",null,"Obrigado por responder!"));
  s.appendChild(el("p",null,"O futuro que você deseja começa com as escolhas e atitudes de hoje."));
- s.appendChild(el("p","tip",emailEnviado?"📩 Enviamos uma cópia das perguntas e das suas respostas para "+R.email:"Sua participação foi registrada. O envio automático por e-mail ainda não está configurado ou não pôde ser concluído."));
+ s.appendChild(el("p","tip","Sua participação foi registrada com sucesso!"));
  var u=el("ul");["Reconheça suas qualidades e identifique o que deseja desenvolver.","Transforme seus sonhos em objetivos claros e possíveis.","Dê um passo de cada vez: pequenas atitudes consistentes constroem grandes mudanças."].forEach(function(x){u.appendChild(el("li",null,x))});
  s.appendChild(u)}
 
