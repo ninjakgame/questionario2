@@ -94,7 +94,7 @@ async function enviarResultadoPorEmail(registro) {
     "Use suas respostas como ponto de partida para refletir sobre seus objetivos e próximos passos.",
     "Este e-mail foi enviado automaticamente."
   ].join("\n\n");
-  const html = `<div style="font-family:Arial,sans-serif;max-width:680px;margin:auto;color:#17324d"><h2>Questionário concluído!</h2><p>Olá, ${escapeHtml(registro.nome)}. Obrigado por participar de <strong>Quem sou eu e onde quero chegar?</strong></p><p>Aqui está uma cópia das perguntas e respostas registradas:</p>${PERGUNTAS.map((q,i)=>{const v=registro.a[q.id];const a=Array.isArray(v)?v.join(", "):v;return `<section style="padding:12px;margin:12px 0;background:#f3f6fa;border-radius:8px"><strong>${i+1}. ${escapeHtml(q.t)}</strong><p style="white-space:pre-wrap">${escapeHtml(String(a))}</p></section>`}).join("")}<p>Use suas respostas como ponto de partida para refletir sobre seus objetivos e próximos passos.</p><small>Mensagem automática do sistema de questionário.</small></div>`;
+  const html = `<div style="font-family:Arial,sans-serif;max-width:680px;margin:auto;color:#3730a3"><h2>Questionário concluído!</h2><p>Olá, ${escapeHtml(registro.nome)}. Obrigado por participar de <strong>Quem sou eu e onde quero chegar?</strong></p><p>Aqui está uma cópia das perguntas e respostas registradas:</p>${PERGUNTAS.map((q,i)=>{const v=registro.a[q.id];const a=Array.isArray(v)?v.join(", "):v;return `<section style="padding:12px;margin:12px 0;background:#f3f6fa;border-radius:8px"><strong>${i+1}. ${escapeHtml(q.t)}</strong><p style="white-space:pre-wrap">${escapeHtml(String(a))}</p></section>`}).join("")}<p>Use suas respostas como ponto de partida para refletir sobre seus objetivos e próximos passos.</p><small>Mensagem automática do sistema de questionário.</small></div>`;
   await transporter.sendMail({
     from: EMAIL_FROM,
     to: registro.email,
@@ -199,7 +199,7 @@ app.get("/api/exportar/excel", auth, async (req, res) => {
     ...PERGUNTAS.map((q, i) => ({ header: `Q${i + 1} - ${q.t}`, key: q.id, width: 42 }))
   ];
   ws.getRow(1).font = { bold: true, color: { argb: "FFFFFFFF" } };
-  ws.getRow(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF17324D" } };
+  ws.getRow(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF4F46E5" } };
   rs.forEach(r => {
     const row = { nome: r.nome || "", email: r.email || "", data: r.ts ? new Date(r.ts).toLocaleString("pt-BR") : "" };
     PERGUNTAS.forEach(q => row[q.id] = Array.isArray(r.a?.[q.id]) ? r.a[q.id].join("; ") : (r.a?.[q.id] || ""));
@@ -219,18 +219,18 @@ app.get("/api/exportar/pdf", auth, async (req, res) => {
   res.setHeader("Content-Disposition", "attachment; filename=respostas-questionario.pdf");
   const doc = new PDFDocument({ size: "A4", margin: 45, bufferPages: true });
   doc.pipe(res);
-  doc.fontSize(18).fillColor("#17324d").text("Respostas do questionário", { align: "center" });
+  doc.fontSize(18).fillColor("#3730a3").text("Respostas do questionário", { align: "center" });
   doc.moveDown(0.3).fontSize(10).fillColor("#555").text("Quem sou eu e onde quero chegar?", { align: "center" });
   doc.moveDown();
   doc.fontSize(10).fillColor("#111").text(`Total de participantes: ${rs.length}`);
   rs.forEach((r, idx) => {
     if (doc.y > 700) doc.addPage();
-    doc.moveDown(0.8).fontSize(12).fillColor("#b45309").text(`${idx + 1}. ${r.nome || "Sem nome"}`);
+    doc.moveDown(0.8).fontSize(12).fillColor("#7c3aed").text(`${idx + 1}. ${r.nome || "Sem nome"}`);
     doc.fontSize(9).fillColor("#444").text(`E-mail: ${r.email || "Não informado"}`);
     doc.text(`Data: ${r.ts ? new Date(r.ts).toLocaleString("pt-BR") : ""}`);
     PERGUNTAS.forEach((q, i) => {
       const v = r.a?.[q.id];
-      doc.moveDown(0.25).fontSize(9).fillColor("#17324d").text(`${i + 1}. ${q.t}`);
+      doc.moveDown(0.25).fontSize(9).fillColor("#3730a3").text(`${i + 1}. ${q.t}`);
       doc.fontSize(9).fillColor("#222").text(Array.isArray(v) ? v.join(", ") : (v || "Não respondida"));
     });
     doc.moveDown(0.5).strokeColor("#ddd").moveTo(45, doc.y).lineTo(550, doc.y).stroke();

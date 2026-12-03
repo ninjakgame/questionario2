@@ -1,5 +1,6 @@
 QUESTIONÁRIO – QUEM SOU EU E ONDE QUERO CHEGAR?
-Sistema com banner responsivo, 10 perguntas e painel administrativo ao vivo.
+Sistema com banner responsivo, 10 perguntas, painel administrativo ao vivo e exportação dos dados em Excel e PDF.
+Identidade visual: violeta/roxo, índigo, azul e verde.
 As respostas são gravadas no MongoDB.
 
 ARQUIVOS
@@ -52,9 +53,10 @@ NOVIDADES DESTA VERSÃO
 - O participante precisa informar nome completo e e-mail válido antes de começar.
 - Todas as 10 perguntas são obrigatórias. O servidor também valida os campos, portanto não é possível enviar respostas incompletas pela API.
 - O painel administrativo (/admin) mostra os participantes com nome, e-mail e data de envio.
-- No painel, use “Exportar Excel” para baixar .xlsx ou “Exportar PDF” para baixar um relatório PDF com os dados e respostas.
+- No painel, use “Exportar Excel” para baixar .xlsx ou “Exportar PDF” para baixar um relatório PDF com os dados e respostas. Os dois botões ficam no topo do painel administrativo.
 - As exportações são protegidas pela mesma senha do painel administrativo. Mantenha esses arquivos em local seguro, pois contêm dados pessoais.
-- Depois de substituir os arquivos no GitHub, o Render instalará as novas dependências ExcelJS e PDFKit durante `npm install`.
+- Depois de substituir os arquivos no GitHub, o Render instalará as dependências ExcelJS e PDFKit durante `npm install`.
+- A identidade visual usa roxo/violeta, índigo, azul e verde tanto no questionário quanto no painel administrativo e nos relatórios.
 
 
 ENVIO AUTOMÁTICO DAS RESPOSTAS POR E-MAIL
