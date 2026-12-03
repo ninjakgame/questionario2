@@ -12,9 +12,9 @@ h1{font-size:1.5rem;margin:8px 0}
 .live{display:flex;align-items:center;gap:8px;font-weight:600}
 .dot{width:10px;height:10px;border-radius:50%;background:#16a34a;animation:pl 1.2s infinite}.off{background:#dc2626;animation:none}
 @keyframes pl{50%{opacity:.25}}
-.actions{display:flex;gap:8px;flex-wrap:wrap}.tg{padding:8px 14px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font:inherit;cursor:pointer}
+.actions{display:flex;gap:8px;flex-wrap:wrap}.tg{padding:8px 14px;border-radius:10px;border:1px solid #6d5efc;background:var(--card);color:var(--tx);font:inherit;cursor:pointer}.tg:hover{background:#6d5efc;color:#fff}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:14px}
-.kpi{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px}
+.kpi{background:var(--card);border:1px solid var(--bd);border-top:4px solid var(--admin-accent,#6d5efc);border-radius:14px;padding:14px}
 .kpi b{display:block;font-size:2rem;line-height:1.1}.kpi span{color:var(--mut);font-size:.85rem}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:16px}
@@ -40,7 +40,7 @@ h1{font-size:1.5rem;margin:8px 0}
 <div class="card" style="margin-bottom:14px"><h2>Participantes</h2><div id="participantes" class="n">Carregando participantes...</div></div>
 <div class="grid" id="g"></div>
 <script>
-var COR="#64748b";
+var COR=["#6d5efc","#22d3ee","#f59e0b","#ef4444","#22c55e","#ec4899","#8b5cf6"];
 var modo="rosca",S=null,ant=null,NS="http://www.w3.org/2000/svg";
 function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
 function sv(t,a){var e=document.createElementNS(NS,t);for(var k in a)e.setAttribute(k,a[k]);return e}
@@ -51,10 +51,10 @@ function rosca(q){
  var s=sv("svg",{viewBox:"0 0 100 100"}),C=2*Math.PI*40,off=0;
  s.appendChild(sv("circle",{cx:50,cy:50,r:40,fill:"none",stroke:"var(--track)","stroke-width":16}));
  ks.forEach(function(k,j){var n=q.contagem[k];if(!n)return;var len=C*n/tot;
-  s.appendChild(sv("circle",{"class":"seg",cx:50,cy:50,r:40,fill:"none",stroke:COR,"stroke-width":16,"stroke-dasharray":len+" "+(C-len),"stroke-dashoffset":-off,transform:"rotate(-90 50 50)"}));off+=len});
+  s.appendChild(sv("circle",{"class":"seg",cx:50,cy:50,r:40,fill:"none",stroke:COR[j%COR.length],"stroke-width":16,"stroke-dasharray":len+" "+(C-len),"stroke-dashoffset":-off,transform:"rotate(-90 50 50)"}));off+=len});
  var tx=sv("text",{x:50,y:55,"text-anchor":"middle","font-size":18,"font-weight":700,fill:"var(--tx)"});tx.textContent=tot;s.appendChild(tx);
  w.appendChild(s);var lg=el("div","lg");
- ks.forEach(function(k,j){var n=q.contagem[k],d=el("div"),i=el("i");i.style.background=COR;d.appendChild(i);d.appendChild(el("span",null,k));
+ ks.forEach(function(k,j){var n=q.contagem[k],d=el("div"),i=el("i");i.style.background=COR[j%COR.length];d.appendChild(i);d.appendChild(el("span",null,k));
   d.appendChild(el("em",null,n+" ("+(tot?Math.round(n*100/tot):0)+"%)"));lg.appendChild(d)});
  w.appendChild(lg);return w}
 
@@ -62,7 +62,7 @@ function barras(q){
  var w=el("div"),base=q.tipo==="multi"?q.respondentes:soma(q.contagem);
  Object.keys(q.contagem).forEach(function(k,j){var n=q.contagem[k],p=base?Math.round(n*100/base):0;
   var r=el("div","row");r.appendChild(el("span",null,k));
-  var b=el("div","bar"),i=el("i");i.style.width=p+"%";i.style.background=COR;b.appendChild(i);r.appendChild(b);
+  var b=el("div","bar"),i=el("i");i.style.width=p+"%";i.style.background=COR[j%COR.length];b.appendChild(i);r.appendChild(b);
   r.appendChild(el("span","n",n+" ("+p+"%)"));w.appendChild(r)});
  return w}
 
@@ -86,8 +86,8 @@ function carregarPessoas(){
 function pintar(){
  if(!S)return;
  var k=document.getElementById("k");k.textContent="";
- [[S.total,"respondentes"],[pc("auto_q1",[0,1])+"%","se consideram determinados ou em desenvolvimento"],[pc("auto_q3",[0,1])+"%","conhecem bem ou parcialmente suas habilidades"],[pc("auto_q6",[0,1])+"%","já têm planos ou objetivos definidos"]].forEach(function(x){
-  var d=el("div","kpi"),b=el("b",null,x[0]);d.appendChild(b);d.appendChild(el("span",null,x[1]));k.appendChild(d)});
+ [[S.total,"respondentes"],[pc("auto_q1",[0,1])+"%","se consideram determinados ou em desenvolvimento"],[pc("auto_q3",[0,1])+"%","conhecem bem ou parcialmente suas habilidades"],[pc("auto_q6",[0,1])+"%","já têm planos ou objetivos definidos"]].forEach(function(x,j){
+  var d=el("div","kpi");d.style.setProperty("--admin-accent",COR[j%COR.length]);var b=el("b",null,x[0]);d.appendChild(b);d.appendChild(el("span",null,x[1]));k.appendChild(d)});
  var g=document.getElementById("g");g.textContent="";
  S.perguntas.forEach(function(q){
   var c=el("div","card");c.appendChild(el("h2",null,q.t));
