@@ -104,14 +104,16 @@ function ir(n,back){
 function enviar(btn){
  btn.disabled=true;btn.textContent="Enviando...";
  fetch("/api/responder",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({nome:R.nome,email:R.email,a:R})})
-  .then(function(r){if(!r.ok)return r.json().then(function(d){throw new Error(d.erro||"Verifique os campos obrigatórios.")});try{localStorage.setItem("resp_autoconhecimento_v1","1")}catch(e){}fim()})
+  .then(function(r){if(!r.ok)return r.json().then(function(d){throw new Error(d.erro||"Verifique os campos obrigatórios.")});return r.json()})
+  .then(function(d){try{localStorage.setItem("resp_autoconhecimento_v1","1")}catch(e){}fim(!!d.emailEnviado)})
   .catch(function(e){btn.disabled=false;btn.textContent="Enviar ✔";alert(e.message||"Não foi possível enviar. Tente novamente.")})}
 
-function fim(){
+function fim(emailEnviado){
  i=P.length;prog();var s=slide();s.className="slide end";
  s.innerHTML='<svg class="check" viewBox="0 0 100 100"><circle cx="50" cy="50" r="40"/><path d="M30 52 L45 66 L72 36"/></svg>';
  s.appendChild(el("h1",null,"Obrigado por responder!"));
  s.appendChild(el("p",null,"O futuro que você deseja começa com as escolhas e atitudes de hoje."));
+ s.appendChild(el("p","tip",emailEnviado?"📩 Enviamos uma cópia das perguntas e das suas respostas para "+R.email:"Sua participação foi registrada. O envio automático por e-mail ainda não está configurado ou não pôde ser concluído."));
  var u=el("ul");["Reconheça suas qualidades e identifique o que deseja desenvolver.","Transforme seus sonhos em objetivos claros e possíveis.","Dê um passo de cada vez: pequenas atitudes consistentes constroem grandes mudanças."].forEach(function(x){u.appendChild(el("li",null,x))});
  s.appendChild(u)}
 

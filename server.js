@@ -3,6 +3,7 @@ const express = require("express"), path = require("path");
 const { MongoClient } = require("mongodb");
 const ExcelJS = require("exceljs");
 const PDFDocument = require("pdfkit");
+const nodemailer = require("nodemailer");
 const PORT = process.env.PORT || 3000;
 const SENHA = process.env.ADMIN_SENHA || "admin123"; // troque via variável de ambiente
 
@@ -65,6 +66,49 @@ async function salvar(r) {
   await col.insertOne(r);
 }
 
+// Envia ao participante uma cópia das perguntas e das respostas registradas.
+async function enviarResultadoPorEmail(registro) {
+  const { SMTP_HOST, SMTP_PORT, SMTP_SECURE, SMTP_USER, SMTP_PASS, EMAIL_FROM } = process.env;
+  if (!SMTP_HOST || !SMTP_USER || !SMTP_PASS || !EMAIL_FROM) {
+    console.warn("E-mail não enviado: configure SMTP_HOST, SMTP_USER, SMTP_PASS e EMAIL_FROM.");
+    return false;
+  }
+  const transporter = nodemailer.createTransport({
+    host: SMTP_HOST,
+    port: Number(SMTP_PORT || 587),
+    secure: String(SMTP_SECURE || "false").toLowerCase() === "true",
+    auth: { user: SMTP_USER, pass: SMTP_PASS }
+  });
+  const linhas = PERGUNTAS.map((q, i) => {
+    const resposta = registro.a[q.id];
+    const valor = Array.isArray(resposta) ? resposta.join(", ") : resposta;
+    return `${i + 1}. ${q.t}\nResposta: ${valor}`;
+  });
+  const texto = [
+    `Olá, ${registro.nome}!`,
+    "Obrigado por participar do questionário Quem sou eu e onde quero chegar?",
+    "Abaixo está uma cópia das perguntas e das respostas que você enviou:",
+    "",
+    ...linhas,
+    "",
+    "Use suas respostas como ponto de partida para refletir sobre seus objetivos e próximos passos.",
+    "Este e-mail foi enviado automaticamente."
+  ].join("\n\n");
+  const html = `<div style="font-family:Arial,sans-serif;max-width:680px;margin:auto;color:#17324d"><h2>Questionário concluído!</h2><p>Olá, ${escapeHtml(registro.nome)}. Obrigado por participar de <strong>Quem sou eu e onde quero chegar?</strong></p><p>Aqui está uma cópia das perguntas e respostas registradas:</p>${PERGUNTAS.map((q,i)=>{const v=registro.a[q.id];const a=Array.isArray(v)?v.join(", "):v;return `<section style="padding:12px;margin:12px 0;background:#f3f6fa;border-radius:8px"><strong>${i+1}. ${escapeHtml(q.t)}</strong><p style="white-space:pre-wrap">${escapeHtml(String(a))}</p></section>`}).join("")}<p>Use suas respostas como ponto de partida para refletir sobre seus objetivos e próximos passos.</p><small>Mensagem automática do sistema de questionário.</small></div>`;
+  await transporter.sendMail({
+    from: EMAIL_FROM,
+    to: registro.email,
+    subject: "Suas respostas — Quem sou eu e onde quero chegar?",
+    text: texto,
+    html
+  });
+  return true;
+}
+
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+}
+
 function resumo(rs) {
   const atuais = rs.filter(r => r.a && Object.prototype.hasOwnProperty.call(r.a, "auto_q1"));
   return {
@@ -124,9 +168,16 @@ app.post("/api/responder", limite, async (req, res) => {
       a[q.id] = v.trim().slice(0, 500);
     }
   }
-  await salvar({ nome, email, a, ts: Date.now() });
+  const registro = { nome, email, a, ts: Date.now() };
+  await salvar(registro);
   transmitir();
-  res.json({ ok: true });
+  let emailEnviado = false;
+  try {
+    emailEnviado = await enviarResultadoPorEmail(registro);
+  } catch (e) {
+    console.error("Falha ao enviar resultado por e-mail:", e.message);
+  }
+  res.json({ ok: true, emailEnviado });
 });
 
 app.get("/api/resultados", auth, async (req, res) => res.json(resumo(await todas())));
